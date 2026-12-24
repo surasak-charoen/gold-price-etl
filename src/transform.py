@@ -48,3 +48,18 @@ def transform_and_validate(raw_data: dict) -> dict:
 
     logger.info(f"Validation passed: {record}")
     return record
+
+def validate_intraday_record(record: dict) -> bool:
+    """ตรวจสอบคุณภาพข้อมูลเบื้องต้น (Data Quality Rule)"""
+    # ค่าเงินบาท THB/USD โดยทั่วไปควรอยู่ในช่วง 25.00 - 45.00
+    fx = record.get("thb_exchange_rate", 0)
+    if not (25.0 <= fx <= 45.0):
+        raise ValueError(f"Invalid thb_exchange_rate detected: {fx}")
+
+    # ราคาทองคำแท่งรับซื้อต้องมากกว่า 0 และน้อยกว่าราคาขายออก
+    if record["gold_bar_buy"] <= 0 or record["gold_bar_buy"] > record["gold_bar_sell"]:
+        raise ValueError(
+            f"Invalid gold bar prices: buy={record['gold_bar_buy']}, sell={record['gold_bar_sell']}"
+        )
+
+    return True
