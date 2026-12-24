@@ -45,3 +45,13 @@ CREATE TABLE IF NOT EXISTS gold_intraday_prices (
     -- ป้องกันข้อมูลซ้ำในวันและรอบเดียวกัน
     PRIMARY KEY (price_date, update_round)
 );
+
+CREATE TABLE IF NOT EXISTS gold_purity_prices (
+    price_date DATE NOT NULL,
+    gold_type VARCHAR(50) NOT NULL,          -- เช่น 'ทองคำแท่ง 96.5%', 'ทองรูปพรรณ 90%'
+    sell_per_baht NUMERIC(12, 2),            -- ราคาขาย/บาท (อนุญาต NULL สำหรับ n/a)
+    buy_per_baht NUMERIC(12, 2),             -- ราคารับซื้อ/บาท
+    buy_per_gram NUMERIC(12, 2),             -- ราคารับซื้อ/กรัม (อนุญาต NULL สำหรับ n/a)
+    ingested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (price_date, gold_type)
+);
