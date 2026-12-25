@@ -6,16 +6,19 @@ from psycopg2.extras import execute_values
 
 logger = logging.getLogger(__name__)
 
-
 def get_db_connection():
-    """สร้างการเชื่อมต่อกับฐานข้อมูล PostgreSQL"""
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        return psycopg2.connect(database_url)
+    
+    # สำรองไว้ใช้กับ Docker บนเครื่องตัวเอง
     return psycopg2.connect(
         host=os.getenv("DB_HOST", "localhost"),
         port=os.getenv("DB_PORT", "5433"),
         dbname=os.getenv("DB_NAME", "gold_dw"),
         user=os.getenv("DB_USER", "postgres"),
         password=os.getenv("DB_PASSWORD", "postgres"),
-    )
+    )    
 
 
 def load_to_postgres(raw_data: dict, clean_record: dict) -> None:
