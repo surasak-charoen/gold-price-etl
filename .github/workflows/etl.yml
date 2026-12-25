@@ -24,6 +24,7 @@ jobs:
 
       - name: Run ETL Pipeline
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           # ถ้าต่อ Cloud DB (เช่น Supabase / Neon) ให้ใส่ตัวแปร DB_* ตรงนี้จาก Secrets
         run: python src/main.py
