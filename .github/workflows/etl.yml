@@ -1,0 +1,29 @@
+name: Scheduled Gold Price ETL
+
+on:
+  schedule:
+    - cron: '30 10 * * *'  # 17:30 น. เวลาประเทศไทย (UTC+7)
+  workflow_dispatch:       # เปิดปุ่มให้กดสั่งรันเองบนเว็บ GitHub ได้
+
+jobs:
+  run-etl:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Run ETL Pipeline
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          # ถ้าต่อ Cloud DB (เช่น Supabase / Neon) ให้ใส่ตัวแปร DB_* ตรงนี้จาก Secrets
+        run: python src/main.py

@@ -1,5 +1,7 @@
 # Gold Price ETL Pipeline (`gold-price-etl`)
 
+![CI Status](https://github.com/surasak-charoen/gold-price-etl/actions/workflows/ci.yml/badge.svg)
+
 End-to-End ETL Pipeline สำหรับดึงข้อมูลราคาทองคำไทยแบบอัตโนมัติจากหลายแหล่ง (**Public REST API** และ **Web Scraping**) นำมาแปลงรูปแบบ ตรวจสอบความถูกต้อง และบันทึกลง **PostgreSQL** (รันผ่าน Docker) พร้อมรองรับการรันซ้ำแบบ Idempotent และเก็บ Log การทำงานครบทุกขั้นตอน
 
 ---
