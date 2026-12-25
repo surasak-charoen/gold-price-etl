@@ -9,6 +9,13 @@ from load import load_intraday_to_postgres, load_purity_to_postgres
 logger = logging.getLogger(__name__)
 URL = "https://xn--42cah7d0cxcvbbb9x.com/"
 
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "th-TH,th;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Referer": "https://www.google.com/",
+}
+
 THAI_MONTHS = {
     "มกราคม": "01", "กุมภาพันธ์": "02", "มีนาคม": "03", "เมษายน": "04",
     "พฤษภาคม": "05", "มิถุนายน": "06", "กรกฎาคม": "07", "สิงหาคม": "08",
@@ -31,13 +38,10 @@ def _clean_nullable_number(text: str) -> float | None:
 
 def _fetch_soup() -> BeautifulSoup:
     """ดึง HTML จากหน้าเว็บ ทองคำราคา.com"""
-    headers = {"User-Agent": "Mozilla/5.0"}
-    response = requests.get(URL, headers=headers, timeout=15)
+    response = requests.get(URL, headers=HEADERS, timeout=15)
     response.raise_for_status()
     response.encoding = "utf-8"
-    return BeautifulSoup(response.text, "lxml")
-
-                                               
+    return BeautifulSoup(response.text, "lxml")                                               
                 
 
 def _extract_thai_date(soup: BeautifulSoup) -> str:
