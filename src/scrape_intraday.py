@@ -1,8 +1,9 @@
 import logging
 import re
 from datetime import datetime
-import requests
+from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
+from curl_cffi import requests as cffi_requests
 
 from load import load_intraday_to_postgres, load_purity_to_postgres
 
@@ -23,6 +24,14 @@ THAI_MONTHS = {
 }
 
 
+def _fetch_soup() -> BeautifulSoup:
+    """ดึง HTML จากหน้าเว็บ ทองคำราคา.com โดยเลียนแบบ TLS ของ Chrome"""
+    response = cffi_requests.get(URL, headers=HEADERS, impersonate="chrome", timeout=15)
+    response.raise_for_status()
+    response.encoding = "utf-8"
+    return BeautifulSoup(response.text, "lxml")
+
+
 def _clean_number(text: str) -> float:
     cleaned = re.sub(r"[^0-9.\-]", "", text.replace(",", ""))
     return float(cleaned) if cleaned else 0.0
@@ -36,14 +45,6 @@ def _clean_nullable_number(text: str) -> float | None:
     return float(cleaned) if cleaned else None
 
 
-def _fetch_soup() -> BeautifulSoup:
-    """ดึง HTML จากหน้าเว็บ ทองคำราคา.com"""
-    response = requests.get(URL, headers=HEADERS, timeout=15)
-    response.raise_for_status()
-    response.encoding = "utf-8"
-    return BeautifulSoup(response.text, "lxml")                                               
-                
-
 def _extract_thai_date(soup: BeautifulSoup) -> str:
     """ดึงวันที่ภาษาไทยจากหัวตาราง เช่น 'ประจำวันที่ 24 ธันวาคม 2569' -> '2026-12-24'"""
     text = soup.get_text(" ", strip=True)
@@ -53,8 +54,8 @@ def _extract_thai_date(soup: BeautifulSoup) -> str:
         ce_year = int(thai_year) - 543
         month = THAI_MONTHS[thai_month]
         return f"{ce_year}-{month}-{int(day):02d}"
-    # fallback ใช้วันที่ปัจจุบันถ้าหาในหน้าเว็บไม่เจอ
-    return datetime.now().strftime("%Y-%m-%d")
+    # fallback ใช้วันที่ปัจจุบัน (เวลาไทย UTC+7) ถ้าหาในหน้าเว็บไม่เจอ
+    return datetime.now(ZoneInfo("Asia/Bangkok")).strftime("%Y-%m-%d")
 
 
 def scrape_intraday_table() -> list[dict]:
@@ -77,8 +78,6 @@ def scrape_intraday_table() -> list[dict]:
         price_date = f"{ce_year}-{month}-{day}"
         update_time = f"{time_str}:00"
 
-        # ตรวจสอบทิศทาง ขึ้น/ลง จาก HTML ของคอลัมน์ที่ 8 (index 8) หรือทั้งแถว
-                            
         change_val = abs(_clean_number(cols[8]))
         row_html = str(tds[8]).lower() + " " + str(tds[0]).lower() + " " + str(row).lower()
         if "down" in row_html or "red" in row_html or "▼" in cols[8] or "-" in cols[8]:

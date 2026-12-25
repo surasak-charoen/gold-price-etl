@@ -11,6 +11,16 @@ from load import (
 )
 from scrape_intraday import scrape_intraday_table, scrape_purity_table
 from notify import send_discord_alert  # <-- 1. เพิ่มบรรทัดนี้
+import logging
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+# ตั้งให้ logging ใช้เวลาไทย (UTC+7)
+def bangkok_time(*args):
+    return datetime.now(ZoneInfo("Asia/Bangkok")).timetuple()
+
+logging.Formatter.converter = bangkok_time
 
 load_dotenv()
 
