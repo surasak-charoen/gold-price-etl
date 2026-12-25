@@ -10,6 +10,7 @@ from load import (
     load_purity_to_postgres,
 )
 from scrape_intraday import scrape_intraday_table, scrape_purity_table
+from notify import send_discord_alert  # <-- 1. เพิ่มบรรทัดนี้
 
 load_dotenv()
 
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 
 def run_pipeline():
     logger.info("=== Starting Gold Price ETL Pipeline ===")
+    summary = []  # เก็บสรุปผลแต่ละงานไว้ส่งทีเดียว
 
     # 1. Pipeline จาก Public API (ราคารอบล่าสุด)
     try:
@@ -38,8 +40,12 @@ def run_pipeline():
         clean_record = transform_and_validate(raw_data)
         load_to_postgres(raw_data, clean_record)
         logger.info("API ETL finished successfully.")
+        summary.append(
+            f"✅ **API ETL**: สำเร็จ (ทองแท่งรับซื้อ {clean_record['gold_bar_buy']:,.0f} / ขายออก {clean_record['gold_bar_sell']:,.0f})"
+        )
     except Exception as e:
         logger.exception(f"API ETL failed: {e}")
+        summary.append(f"❌ **API ETL Failed**: {e}")
 
     # 2. Pipeline จาก Web Scraping (ตารางรายรอบทั้งวัน)
     try:
@@ -49,8 +55,10 @@ def run_pipeline():
         if intraday_records:
             load_intraday_to_postgres(intraday_records)
         logger.info("Intraday Scrape ETL finished successfully.")
+        summary.append(f"✅ **Intraday Scrape**: สำเร็จ ({len(intraday_records)} แถว)")
     except Exception as e:
         logger.exception(f"Intraday Scrape ETL failed: {e}")
+        summary.append(f"❌ **Intraday Scrape Failed**: {e}")
 
     # 3. Pipeline จาก Web Scraping (ตารางราคาทองตามความบริสุทธิ์)
     try:
@@ -60,8 +68,14 @@ def run_pipeline():
         if purity_records:
             load_purity_to_postgres(purity_records)
         logger.info("Purity Scrape ETL finished successfully.")
+        summary.append(f"✅ **Purity Scrape**: สำเร็จ ({len(purity_records)} แถว)")
     except Exception as e:
         logger.exception(f"Purity Scrape ETL failed: {e}")
+        summary.append(f"❌ **Purity Scrape Failed**: {e}")
+
+    # 2. ส่งสรุปผลเข้า Discord ทีเดียวเมื่อรันจบ
+    message = "**📊 สรุปผล Gold Price ETL Pipeline**\n" + "\n".join(summary)
+    send_discord_alert(message)
 
     logger.info("=== Pipeline Finished ===")
 
